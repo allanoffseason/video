@@ -78,6 +78,8 @@
     .external-video{display:inline-block;margin-top:7px;font-size:11px;font-weight:700;color:var(--accent-2);text-decoration:underline;text-underline-offset:3px}
     .video-info{padding:12px 11px 13px}
     .video-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;letter-spacing:-.01em}
+    .video-title-tooltip{position:fixed;z-index:1000;width:max-content;max-width:min(320px,calc(100vw - 24px));padding:8px 11px;border:1px solid #453952;border-radius:9px;background:var(--surface-2);color:var(--text);box-shadow:0 6px 20px #0006;font-size:12px;line-height:1.45;font-weight:500;overflow-wrap:anywhere;pointer-events:none}
+    .video-title-tooltip[hidden]{display:none}
     .video-info span{display:block;margin-top:3px;color:var(--muted);font-size:11px}
     .contact{margin-top:55px;padding:27px 21px;border:1px solid var(--line);border-radius:21px;background:linear-gradient(135deg,#20172e 0%,#16151d 68%)}
     .contact h2{font-size:26px}.contact-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.contact-links a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 17px;border-radius:12px;border:1px solid #514564;background:#231b31;font-size:13px;font-weight:750}.contact-links a:hover{border-color:var(--accent);background:#332646}
@@ -86,7 +88,7 @@
     @media (max-width:340px){.wrap{width:min(100% - 24px,1100px)}.navbar{min-height:62px}.brand{font-size:12px}.video-grid{gap:9px}.video-info{padding:10px 8px}.hero{padding-top:40px}}
     @media (max-width:639px){.video-frame.is-playing .swipe-edge{display:block;position:absolute;top:0;bottom:0;width:27px;z-index:3;touch-action:pan-y;cursor:grab}.swipe-edge.left{left:0}.swipe-edge.right{right:0}}
     @media (min-width:640px){.portrait{width:152px;height:152px}.hero{padding:90px 0 65px}.intro{font-size:17px}.carousel{display:block;max-width:none}.carousel-status{display:none}.video-grid{display:grid;width:100%;overflow:visible;scroll-snap-type:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.video-card{flex:none}.video-info{padding:15px}.video-info strong{font-size:14px}.video-info span{font-size:12px}.section-head{margin-bottom:24px}h2{font-size:30px}.contact{padding:40px}}
-    @media (min-width:960px){.video-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}.hero{padding:105px 0 75px}.work{padding-top:20px}.contact{margin-top:85px}}
+    @media (min-width:960px){.video-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:20px}.video-card{flex:0 0 calc((100% - 80px) / 5)}.hero{padding:105px 0 75px}.work{padding-top:20px}.contact{margin-top:85px}}
     @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}.swipe-finger{animation:none}}
   </style>
 </head>
@@ -143,7 +145,7 @@
   <footer><div class="wrap"><span id="year"></span> © Allan Vieira · <span data-i18n="footer.rights">Video editor. All rights reserved.</span></div></footer>
 
   <script>
-    const SITE_VERSION = "v1.1.0";
+    const SITE_VERSION = "v1.1.2";
     const LANGUAGE_FILES = {
       en: "language/en.json",
       "pt-br": "language/pt-br.json"
@@ -374,6 +376,46 @@
       });
     }
 
+    const titleTooltip = document.createElement("div");
+    titleTooltip.className = "video-title-tooltip";
+    titleTooltip.hidden = true;
+    titleTooltip.setAttribute("aria-hidden", "true");
+    document.body.append(titleTooltip);
+    let tooltipAnchor = null;
+    function hideTitleTooltip() {
+      titleTooltip.hidden = true;
+      tooltipAnchor = null;
+    }
+    function showTitleTooltip(name) {
+      if (!name.textContent || name.scrollWidth <= name.clientWidth) {
+        hideTitleTooltip();
+        return;
+      }
+      tooltipAnchor = name;
+      titleTooltip.textContent = name.textContent;
+      titleTooltip.hidden = false;
+      const anchor = name.getBoundingClientRect();
+      const width = titleTooltip.offsetWidth;
+      const height = titleTooltip.offsetHeight;
+      const left = Math.max(12, Math.min(anchor.left + (anchor.width - width) / 2, window.innerWidth - width - 12));
+      const above = anchor.top - height - 8;
+      const top = above >= 8 ? above : Math.min(anchor.bottom + 8, window.innerHeight - height - 8);
+      titleTooltip.style.left = `${left}px`;
+      titleTooltip.style.top = `${Math.max(8, top)}px`;
+    }
+    const titleObserver = new ResizeObserver(entries => {
+      entries.forEach(({target}) => {
+        if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
+        else target.removeAttribute("tabindex");
+      });
+      hideTitleTooltip();
+    });
+    window.addEventListener("resize", hideTitleTooltip);
+    window.addEventListener("scroll", hideTitleTooltip, {passive: true, capture: true});
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") hideTitleTooltip();
+    });
+
     videos.forEach((video, index) => {
       const id = extractYouTubeId(video.url);
       if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) return;
@@ -485,6 +527,15 @@
       info.className = "video-info";
       const name = document.createElement("strong");
       name.textContent = "";
+      name.addEventListener("pointerenter", event => {
+        if (event.pointerType === "mouse" || event.pointerType === "pen") showTitleTooltip(name);
+      });
+      name.addEventListener("pointerleave", hideTitleTooltip);
+      name.addEventListener("focus", () => {
+        if (name.matches(":focus-visible")) showTitleTooltip(name);
+      });
+      name.addEventListener("blur", hideTitleTooltip);
+      titleObserver.observe(name);
       const type = document.createElement("span");
       type.textContent = "";
       const link = document.createElement("a");
@@ -510,6 +561,9 @@
       const rawTitle = card.dataset.videoTitle;
       const title = rawTitle ? formatVideoTitle(rawTitle) : `${translate("portfolio.fallback", "Video")} ${card.dataset.videoNumber}`;
       name.textContent = title;
+      if (name.scrollWidth > name.clientWidth) name.tabIndex = 0;
+      else name.removeAttribute("tabindex");
+      if (tooltipAnchor === name) showTitleTooltip(name);
       card.querySelector(".video-info span").textContent = translate("portfolio.type", "Video editing · Vertical");
       card.querySelector(".external-video").textContent = translate("portfolio.youtube", "Watch on YouTube ↗");
       card.querySelector(".video-poster").setAttribute("aria-label", `${translate("portfolio.play", "Play")} ${title}`);
@@ -578,6 +632,6 @@
     document.getElementById("year").textContent = new Date().getFullYear();
     initializeTranslations();
   </script>
-  <!-- Commit: v1.1.0;Expanded the desktop video grid to five columns while preserving the mobile layout. -->
+  <!-- Commit: v1.1.2;Added minimalist hover tooltips for truncated video titles. -->
 </body>
 </html>
