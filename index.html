@@ -86,7 +86,7 @@
     @media (max-width:340px){.wrap{width:min(100% - 24px,1100px)}.navbar{min-height:62px}.brand{font-size:12px}.video-grid{gap:9px}.video-info{padding:10px 8px}.hero{padding-top:40px}}
     @media (max-width:639px){.video-frame.is-playing .swipe-edge{display:block;position:absolute;top:0;bottom:0;width:27px;z-index:3;touch-action:pan-y;cursor:grab}.swipe-edge.left{left:0}.swipe-edge.right{right:0}}
     @media (min-width:640px){.portrait{width:152px;height:152px}.hero{padding:90px 0 65px}.intro{font-size:17px}.carousel{display:block;max-width:none}.carousel-status{display:none}.video-grid{display:grid;width:100%;overflow:visible;scroll-snap-type:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.video-card{flex:none}.video-info{padding:15px}.video-info strong{font-size:14px}.video-info span{font-size:12px}.section-head{margin-bottom:24px}h2{font-size:30px}.contact{padding:40px}}
-    @media (min-width:960px){.video-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.hero{padding:105px 0 75px}.work{padding-top:20px}.contact{margin-top:85px}}
+    @media (min-width:960px){.video-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}.hero{padding:105px 0 75px}.work{padding-top:20px}.contact{margin-top:85px}}
     @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}.swipe-finger{animation:none}}
   </style>
 </head>
@@ -143,7 +143,7 @@
   <footer><div class="wrap"><span id="year"></span> © Allan Vieira · <span data-i18n="footer.rights">Video editor. All rights reserved.</span></div></footer>
 
   <script>
-    const SITE_VERSION = "v1.0.9";
+    const SITE_VERSION = "v1.1.0";
     const LANGUAGE_FILES = {
       en: "language/en.json",
       "pt-br": "language/pt-br.json"
@@ -578,6 +578,6 @@
     document.getElementById("year").textContent = new Date().getFullYear();
     initializeTranslations();
   </script>
-  <!-- Commit: v1.0.9;Established English-only source code and version-locked EN/PT-BR translation packs with automatic fallback to native English. -->
+  <!-- Commit: v1.1.0;Expanded the desktop video grid to five columns while preserving the mobile layout. -->
 </body>
 </html>
